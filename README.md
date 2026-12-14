@@ -1,420 +1,216 @@
-# CodeGuard AI
+# PyLens AI – Intelligent Python Code Quality & Risk Analyzer
 
-AI-assisted code quality and defect-risk analysis for Python code.
+PyLens AI is a full-stack Python code quality, static security, and defect-risk analysis platform. It transforms fragmented linting and manual code review into one unified workspace with deterministic quality scoring, explainable ML risk prediction, before/after revision comparison, validated AI explanations, persistent LLM usage/cost logging, and downloadable PDF reports.
 
-## Problem
+> **Attribution & License Notice:** PyLens AI is derived from and builds upon **CodeGuard AI** (`shahan-code/codeguard-ai`), modified and redistributed with permission from the original repository author under the agreed terms. All original core attribution is preserved.
 
-Developers usually discover code problems during code review, testing, or
-after bugs appear in production. Traditional tools detect individual issues
-(complexity, style, security) in isolation, spread across separate reports.
+---
 
-## Solution
+## Problem & Solution
 
-CodeGuard AI runs one analysis and answers, in one place:
+Developers often discover complexity bottlenecks, code smells, and risky patterns late in code review or production. PyLens AI runs a single static analysis pipeline (never executing analyzed code) and delivers:
 
-1. How good is this code? → **Code Quality Score (0–100)**
-2. What problems exist? → **Code smells + security findings**
-3. Which functions are risky? → **Function-level risk table**
-4. What's the predicted defect risk? → **ML-based risk model (LOW/MEDIUM/HIGH/CRITICAL)**
-5. Why did it get this score? → **Explainable sub-scores + contributing factors**
-6. What should I fix first? → **Prioritized recommendations**
+1. **Overall Code Quality Score (0–100)** + **5 Quality Sub-Scores** (`Maintainability`, `Complexity`, `Security`, `Readability`, `Structure`)
+2. **Code Smells & Security Pattern Findings** with severity levels and line numbers
+3. **Function-Level Risk Table** pinpointing high-complexity or oversized functions
+4. **Explainable ML Defect Risk (`LOW` / `MEDIUM` / `HIGH` / `CRITICAL`)** powered by scikit-learn `LogisticRegression`
+5. **Before/After Comparison** to track quality, risk, smell, and security deltas across revisions
+6. **Pydantic-Validated AI Explanation** (optional OpenAI/Groq-compatible endpoint with automatic deterministic fallback and persistent token/cost logging)
+7. **Branded PyLens AI PDF Reports** via ReportLab
 
-Paste code → get metrics, code smells, security findings, a defect-risk
-prediction, an AI explanation, and a downloadable PDF report.
+> **Framing Note:** PyLens AI estimates *Predicted Defect Risk* from measurable static code-quality signals using a synthetic-data ML model; it does not claim to predict bugs with certainty or replace a comprehensive security audit.
 
-**Important framing:** CodeGuard AI does **not** claim to predict whether
-code will contain bugs. It estimates *Predicted Defect Risk* from measurable
-code-quality signals. See [Limitations](#limitations).
-
-## Features
-
-- Paste-and-analyze workflow for Python source code
-- Deterministic, explainable Code Quality Score (0–100) across 5 dimensions
-- Code smell detection (long functions, high complexity, deep nesting, too
-  many parameters, duplicate logic, large classes, poor naming, excessive
-  comments)
-- Basic Security Pattern Analysis (hardcoded secrets — masked, `eval`/`exec`,
-  unsafe `subprocess`, weak hashes, SQL-injection-shaped string building)
-- Explainable ML defect-risk model (scikit-learn) with per-feature
-  contributions
-- Prioritized, finding-based recommendations
-- Optional LLM explanation (OpenAI-compatible) with a deterministic fallback
-  that always works, even with no API key configured
-- SHA-256-based analysis caching
-- Background analysis jobs (QUEUED → RUNNING → COMPLETED/FAILED), non-blocking API
-- Downloadable PDF report
-- JWT authentication, per-user data isolation
-- Dashboard with quality trend and risk-distribution charts, analysis history
+---
 
 ## Architecture
 
 ```
-        ┌───────────────────────┐
-        │   Next.js Frontend    │
-        │ Dashboard / Analyze / │
-        │   Results / History   │
-        └───────────┬───────────┘
-                     │ REST (JWT)
-                     ▼
-        ┌───────────────────────┐
-        │     FastAPI Backend   │
-        └───────────┬───────────┘
-                     │
-      ┌──────────────┼──────────────┐
-      ▼              ▼              ▼
- Code Metrics   Code Smells     Security
- (ast + radon)   (ast rules)   (ast + regex)
-      │              │              │
-      └──────────────┼──────────────┘
-                      ▼
-         Deterministic Quality Score
-                      │
-                      ▼
-     scikit-learn Explainable Risk Model
-                      │
-                      ▼
-       Recommendations + AI Explanation
-                      │
-                      ▼
-              SQLite / PostgreSQL
+┌──────────────────────────────────────────────────────────┐
+│                  Next.js 14 Light-Theme UI               │
+│ Overview │ Analyze Code │ Compare │ History │ Reports │ Settings
+└─────────────────────────────┬────────────────────────────┘
+                              │ REST + JWT Bearer
+                              ▼
+┌──────────────────────────────────────────────────────────┐
+│                     FastAPI Backend                      │
+│  /api/auth/*   │   /api/analysis/* (upload, compare, pdf)│
+└─────────────────────────────┬────────────────────────────┘
+                              │
+        ┌─────────────────────┼─────────────────────┐
+        ▼                     ▼                     ▼
+  Code Metrics          Code Smells        Security Patterns
+  (ast + Radon)         (ast rules)         (ast + regex)
+        │                     │                     │
+        └─────────────────────┼─────────────────────┘
+                              ▼
+                Deterministic Quality Score
+                              │
+                              ▼
+             scikit-learn Explainable Risk Model
+                              │
+                              ▼
+     Pydantic-Validated LLM Explanation + Usage/Cost Logger
+        (OpenAI / Groq / OpenRouter + Deterministic Fallback)
+                              │
+                              ▼
+               SQLite (default) / PostgreSQL
 ```
 
-The LLM is an **optional explanation layer only** — it never computes the
-quality score or risk level; those come from the deterministic engine and
-the ML model.
+---
 
-## Tech Stack
+## Technology Stack
 
-**Frontend:** Next.js 14 (App Router), TypeScript, Tailwind CSS, Recharts
-**Backend:** FastAPI, SQLAlchemy, Pydantic, PyJWT
-**Database:** SQLite by default (works with zero setup); swap to PostgreSQL
-via `DATABASE_URL`
-**Analysis:** Python `ast`, Radon (complexity + maintainability index)
-**ML:** scikit-learn `LogisticRegression`
-**Reports:** ReportLab (PDF)
-**Testing:** pytest (41 tests)
+- **Frontend:** Next.js 14 (App Router), TypeScript, Tailwind CSS (light theme design system), Recharts
+- **Backend:** FastAPI, SQLAlchemy, Pydantic v2, PyJWT, HTTPX, python-multipart
+- **Static Analysis & ML:** Python `ast`, Radon, scikit-learn (`LogisticRegression`), NumPy
+- **PDF Reporting:** ReportLab
+- **Database:** SQLite by default (`backend/pylens.db`), PostgreSQL-ready via `DATABASE_URL`
+- **Testing:** pytest (backend) + ESLint & Next.js production build (frontend)
 
-> **Deviation from the original brief:** shadcn/ui component primitives were
-> approximated directly with Tailwind utility classes rather than installing
-> the shadcn CLI, to keep the dependency footprint small and the build
-> reliable in network-restricted environments. Visual language (dark
-> developer-tool theme, cards, badges) is equivalent.
->
-> **Deviation:** the frontend uses system font stacks instead of
-> `next/font/google` (Space Grotesk / Inter / IBM Plex Mono), because some
-> build environments cannot reach `fonts.googleapis.com` at build time,
-> which fails the Next.js build outright. See `frontend/app/layout.tsx` for
-> a one-line note on restoring Google Fonts when you have build-time
-> internet access.
+---
 
-## ML Approach
+## Main Features
 
-There is no bundled real-world labeled defect dataset. Rather than fake a
-benchmark, `app/ml/risk_model.py`:
+- **Modern Light-Theme Workspace:** Clean off-white canvas, white cards, dark navy typography, indigo accents, and 6-tab navigation (`Overview`, `Analyze Code`, `Compare Results`, `Analysis History`, `Reports`, `Settings`).
+- **Interactive Dashboard:** Real database metrics (total analyses, average quality score, high-risk count, detected findings), quality trend chart, risk distribution chart, and recent activity.
+- **Analyze Code Workspace:** Paste Python code or upload `.py` files (extension and max-size validated, never executed) plus built-in risky/clean sample loaders.
+- **Before/After Comparison:** Compare any two completed analyses owned by the authenticated user across overall score, defect risk, smell count, security finding count, and all 5 sub-scores.
+- **LLM Response Validation & Usage Logging:** Enforces Pydantic validation (`LLMExplanationPayload`) and verifies referenced findings/line numbers against real static findings; logs provider, model, token usage (strictly from provider response), latency, configured USD cost, and status in `llm_usage_logs`.
+- **SHA-256 Caching & Background Execution:** Non-blocking `202 Accepted` analysis jobs with status polling and instant cache hits on identical code.
+- **Branded PDF Reports:** Exportable PyLens AI PDF summaries containing scores, metrics, findings, recommendations, and AI explanation.
 
-1. Generates a synthetic dataset where the training label is produced by a
-   documented, weighted heuristic formula over normalized code features
-   (complexity, function length, nesting, params, smell severity, security
-   severity) plus Gaussian noise — so the model must genuinely learn the
-   relationship, not memorize a lookup table.
-2. Trains a scikit-learn `LogisticRegression` on that dataset (reproducible,
-   fixed random seed).
-3. Uses the model's predicted probability as the risk score, and reports
-   per-feature contributions (`coefficient × normalized value`) for
-   explainability.
-4. Reports real accuracy **on the synthetic holdout set** — `tests/test_risk_model.py`
-   asserts this is above 70%. This is explicitly a synthetic-data
-   benchmark, not a real-world one. No fabricated accuracy numbers are used.
+---
 
-This is a clearly labeled heuristic/ML hybrid, per the project's core design
-principle: never claim to predict real bugs with certainty.
+## Seven Internship Capstone Concepts Mapping
 
-## Code Quality Score Calculation
+| # | Capstone Concept | Implementation & Source Location |
+|---|---|---|
+| 1 | **API Endpoints** | [auth_router.py](backend/app/routers/auth_router.py), [analysis_router.py](backend/app/routers/analysis_router.py) |
+| 2 | **Database** | [models.py](backend/app/models.py) (`User`, `Analysis`, `AnalysisCache`, `LLMUsageLog`), [database.py](backend/app/database.py) |
+| 3 | **Authentication** | [auth.py](backend/app/auth.py) (JWT HS256 + PBKDF2-HMAC-SHA256 password hashing) |
+| 4 | **Background Jobs** | [analysis_service.py](backend/app/services/analysis_service.py) (`execute_analysis_job` thread + `QUEUED`/`RUNNING`/`COMPLETED`/`FAILED` status polling) |
+| 5 | **PDF Reporting** | [pdf_service.py](backend/app/services/pdf_service.py) (ReportLab branded PDF generator) |
+| 6 | **Caching** | [cache_service.py](backend/app/services/cache_service.py) (SHA-256 `analysis_version:language:code` deduplication) |
+| 7 | **LLM & ML Integration** | [llm_service.py](backend/app/services/llm_service.py) (Pydantic-validated OpenAI/Groq explanation + deterministic fallback), [llm_usage_service.py](backend/app/services/llm_usage_service.py) (token & cost logging), [risk_model.py](backend/app/ml/risk_model.py) |
 
-Deterministic and pure — same input always produces the same output
-(`app/services/quality_score.py`). Five sub-scores are computed directly
-from metrics and findings (no ML, no randomness):
-
-| Dimension | Derived from |
-|---|---|
-| Maintainability | Radon maintainability index − smell penalties |
-| Complexity | avg/max cyclomatic complexity |
-| Security | severity-weighted security findings |
-| Readability | naming issues, comment ratio |
-| Structure | nesting depth, function length, parameter count |
-
-Overall score = weighted average (`0.25 / 0.25 / 0.20 / 0.15 / 0.15`).
-
-## Defect Risk Calculation
-
-`RiskModel.predict()` normalizes 8 features into `[0,1]`, runs them through
-the trained `LogisticRegression`, and maps the resulting probability to a
-0–100 risk score and a LOW/MEDIUM/HIGH/CRITICAL band (25/50/75 thresholds).
-Per-feature contributions are stored and can be surfaced for "why is this
-risky" explanations.
-
-## AI Explanation
-
-`app/services/llm_service.py` calls an OpenAI-compatible
-`/chat/completions` endpoint (configurable via `OPENAI_BASE_URL` /
-`OPENAI_MODEL`, so OpenAI, OpenRouter, or any compatible provider works),
-passing it **already-computed findings only** — it is instructed not to
-invent new issues, scores, or line numbers. If `OPENAI_API_KEY` is unset,
-the request times out, or the call fails for any reason, a deterministic
-template explanation is used instead. The analysis pipeline never blocks
-on or crashes because of the LLM.
-
-## Database Schema
-
-- `users` — id, email, hashed_password (PBKDF2 + salt)
-- `analyses` — one row per analysis: status, code_hash, metrics, findings,
-  security_findings, function_risk, sub_scores, recommendations,
-  ai_explanation, risk fields, source_code, timestamps, user_id (FK)
-- `analysis_cache` — code_hash → cached result JSON
-
-Source code is stored per-analysis so results and the PDF can be
-regenerated/viewed later; document this if you deploy with sensitive code
-(see Limitations).
+---
 
 ## API Documentation
 
-| Method | Path | Description |
+All `/api/analysis*` endpoints require `Authorization: Bearer <token>` and enforce per-user ownership isolation.
+
+| Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/auth/register` | Create account, returns JWT |
-| POST | `/api/auth/login` | Login, returns JWT |
-| POST | `/api/analysis` | Create analysis (cache-checked, queues background job) |
-| GET | `/api/analysis` | List current user's analyses |
-| GET | `/api/analysis/{id}` | Full analysis detail |
-| GET | `/api/analysis/{id}/status` | Poll status only |
-| GET | `/api/analysis/{id}/report` | Download PDF report |
-| GET | `/health` | Health check |
+| `POST` | `/api/auth/register` | Register account and issue JWT |
+| `POST` | `/api/auth/login` | Authenticate user and issue JWT |
+| `POST` | `/api/analysis` | Submit Python code snippet (`202 Accepted`) |
+| `POST` | `/api/analysis/upload` | Upload `.py` file with extension/size validation (`202 Accepted`) |
+| `GET` | `/api/analysis` | List authenticated user's analysis history |
+| `GET` | `/api/analysis/compare?before_id=...&after_id=...` | Compare two completed analyses belonging to the user |
+| `GET` | `/api/analysis/llm-usage` | Retrieve persisted AI usage logs and totals for the user |
+| `GET` | `/api/analysis/{id}` | Retrieve full analysis detail |
+| `GET` | `/api/analysis/{id}/status` | Poll background job status |
+| `GET` | `/api/analysis/{id}/report` | Download branded PyLens AI PDF report |
+| `GET` | `/health` | Service health check |
 
-All `/api/analysis*` routes require `Authorization: Bearer <token>` and are
-scoped to the authenticated user (verified in `tests/test_api.py::test_history_isolated_per_user`).
+Interactive OpenAPI docs are available at `http://localhost:8000/docs` when the backend is running.
 
-Interactive docs: `http://localhost:8000/docs` (FastAPI auto-generated).
+---
 
-## Authentication
+## Installation & Environment Configuration
 
-JWT bearer tokens (PyJWT, HS256), passwords hashed with PBKDF2-HMAC-SHA256
-(100,000 iterations) + random salt. No plaintext passwords are ever stored
-or logged.
-
-## Background Jobs
-
-`POST /api/analysis` returns immediately (`202 Accepted`) with status
-`QUEUED`; the actual analysis runs in a background thread
-(`app/services/analysis_service.py::execute_analysis_job`), moving through
-`QUEUED → RUNNING → COMPLETED/FAILED`. The frontend polls
-`GET /api/analysis/{id}/status` every ~900ms. This keeps the demo reliable
-without adding Redis/Celery infrastructure — documented as an intentional
-simplification for a local-dev-scale MVP (see Limitations).
-
-## Caching
-
-`app/services/cache_service.py` hashes `analysis_version:language:code`
-with SHA-256. If an identical hash has been analyzed before by *any* user,
-the cached result is returned instantly (`from_cache: true`, status
-immediately `COMPLETED`) instead of re-running the pipeline.
-
-## PDF Reports
-
-`app/services/pdf_service.py` (ReportLab) generates a report with quality
-score, sub-scores, metrics, code smells, security findings, and
-recommendations. Secrets are never included (they're masked before they
-ever reach the database). Download via the results page or
-`GET /api/analysis/{id}/report`.
-
-## Installation
-
-### Backend
+### 1. Backend Setup
 
 ```bash
 cd backend
-python3 -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env             # edit if needed (defaults work out of the box)
+cp .env.example .env
 ```
 
-### Frontend
+Example `backend/.env` configuration (works out of the box with no API key using deterministic fallback, or plug in Groq/OpenAI):
 
-```bash
-cd frontend
-npm install
-cp .env.local.example .env.local # defaults to http://localhost:8000
+```env
+DATABASE_URL=sqlite:///./pylens.db
+JWT_SECRET=change-me-to-a-long-random-string
+JWT_EXPIRE_MINUTES=1440
+
+LLM_PROVIDER=openai-compatible
+OPENAI_API_KEY=
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_MODEL=gpt-4o-mini
+
+# Optional Groq example:
+# LLM_PROVIDER=groq
+# OPENAI_API_KEY=gsk_your_groq_key
+# OPENAI_BASE_URL=https://api.groq.com/openai/v1
+# OPENAI_MODEL=llama-3.1-8b-instant
+
+# Optional USD cost per 1,000 tokens (leave blank if unavailable)
+LLM_INPUT_COST_PER_1K_USD=
+LLM_OUTPUT_COST_PER_1K_USD=
+
+MAX_CODE_LENGTH_CHARS=50000
+MAX_UPLOAD_SIZE_BYTES=262144
 ```
 
-## Running
-
-**Backend** (from `backend/`, with venv active):
+Start backend:
 ```bash
 uvicorn app.main:app --reload --port 8000
 ```
 
-**Frontend** (from `frontend/`, in a second terminal):
+### 2. Frontend Setup
+
 ```bash
+cd frontend
+npm install
+cp .env.local.example .env.local
 npm run dev
 ```
 
-Then open **http://localhost:3000**.
+Open **http://localhost:3000**.
 
-By default the backend uses a local SQLite file (`backend/codeguard.db`),
-created automatically on first run — no separate database setup required.
-To use PostgreSQL instead, set `DATABASE_URL=postgresql://user:pass@host/db`
-in `backend/.env` before starting the backend.
-
-## Environment Variables
-
-**backend/.env** (see `.env.example`):
-```
-DATABASE_URL=sqlite:///./codeguard.db
-JWT_SECRET=change-me-to-a-long-random-string
-JWT_EXPIRE_MINUTES=1440
-OPENAI_API_KEY=
-OPENAI_BASE_URL=https://api.openai.com/v1
-OPENAI_MODEL=gpt-4o-mini
-MAX_CODE_LENGTH_CHARS=50000
-```
-
-**frontend/.env.local** (see `.env.local.example`):
-```
-NEXT_PUBLIC_API_URL=http://localhost:8000
-```
+---
 
 ## Testing
 
+### Backend (pytest)
+
 ```bash
 cd backend
-source .venv/bin/activate
-pytest -q
+.venv\Scripts\pytest.exe -q   # or pytest -q
 ```
 
-**Result: 41 passed.** Covers metric calculation, complexity, smell
-detection, security pattern detection, quality score determinism, risk
-classification, caching, auth (register/login/duplicate/isolation), full
-analysis lifecycle (queued→completed and queued→failed), PDF generation,
-LLM fallback (forced, no API key), invalid syntax, empty input, and
-oversized input.
+Covers AST metrics, complexity, smell detection, security pattern scanning, deterministic quality scoring, ML risk classification, SHA-256 caching, JWT auth & user isolation, background job lifecycle, PDF generation, Pydantic LLM response validation, token/cost logging, invalid LLM fallback, before/after comparison + access restrictions, and `.py` file upload validation.
 
-Frontend:
+### Frontend (lint & production build)
+
 ```bash
 cd frontend
-npm run build   # type-checks + production build
-npm run lint    # ESLint
+npm run lint
+npm run build
 ```
 
-## Demo Workflow
+---
 
-1. Register / log in
-2. Go to **Analyze**, click **"Load risky sample"** (or paste your own
-   Python file)
-3. Click **Analyze** → watch status go QUEUED → RUNNING → COMPLETED
-4. Review quality score, defect risk, sub-scores, metrics, code smells,
-   security findings, function-level risk, AI explanation, recommendations
-5. Download the PDF report
-6. Click **Analyze** again with the *same* code → note "Result loaded from
-   cache" and instant completion
-7. Load the **"good-quality sample"** and compare — verified in this repo:
-   `sample_risky.py` scores **43.6/100, HIGH risk (63.8/100)** with 9 code
-   smells and 6 security findings, vs. `sample_good.py` at **89.9/100, LOW
-   risk (0/100)** with zero findings
-8. Check **Dashboard** for the quality trend and risk distribution charts,
-   and **History** for all past analyses
+## Sample Demonstration Workflow
 
-## Capstone Concepts Mapping
+1. Register or sign in on `/login` or `/register`.
+2. Open **Analyze Code** (`/analyze`), click **Load risky sample** (or upload a `.py` file), and click **Analyze code**.
+3. Watch the background job transition `QUEUED → RUNNING → COMPLETED` and inspect quality score, risk badge, 5 sub-scores, metrics, smells, security findings, function risk, and AI explanation.
+4. Click **Download PDF report** to export `pylens-report-<id>.pdf`.
+5. Return to **Analyze Code**, load the **clean sample**, and run a second analysis.
+6. Open **Compare Results** (`/compare`), select the risky run as *Before* and the clean run as *After*, and inspect the quality improvement deltas.
+7. Visit **Overview** (`/dashboard`), **Analysis History** (`/history`), **Reports** (`/reports`), and **Settings** (`/settings`) to review charts, downloadable reports, and persisted AI usage logs.
 
-| Concept | Where |
-|---|---|
-| API Endpoints | `backend/app/routers/auth_router.py`, `backend/app/routers/analysis_router.py` |
-| Database | `backend/app/models.py`, `backend/app/database.py` |
-| Authentication | `backend/app/auth.py` (JWT + PBKDF2) |
-| Background Jobs | `backend/app/services/analysis_service.py::execute_analysis_job` |
-| PDF Reports | `backend/app/services/pdf_service.py` |
-| Caching | `backend/app/services/cache_service.py` (SHA-256) |
-| AI/ML | `backend/app/ml/risk_model.py` (scikit-learn), `backend/app/services/llm_service.py` (LLM explanation) |
-
-## Limitations
-
-- **Python only.** Other languages are not supported in this MVP.
-- **No real-world defect dataset.** The risk model is trained on synthetic
-  data derived from a documented heuristic — it demonstrates a genuine ML
-  pipeline (feature engineering → training → explainable inference), not a
-  production-grade bug predictor. See [ML Approach](#ml-approach).
-- **Basic Security Pattern Analysis**, not a full security audit — it
-  catches a small set of high-confidence patterns via AST + regex, and will
-  miss anything subtler (no CVE database, no dataflow analysis). It never
-  executes analyzed code, and never assume this replaces a real security audit.
-- **Background jobs use an in-process thread**, not a real task queue
-  (Celery/RQ). Fine for local-dev/demo scale; a production deployment
-  behind multiple workers would need a shared queue instead.
-- **Duplicate-logic detection** is a structural-hash heuristic (identical
-  AST body across functions) — it will miss near-duplicates with minor
-  variations.
-- **Rate limiting is in-memory**, per-process — resets on restart and isn't
-  shared across multiple backend instances.
-- Source code is stored in the database per analysis (needed for the code
-  viewer and PDF regeneration); don't paste highly sensitive code into a
-  publicly deployed instance without reviewing this trade-off.
-
-## Future Improvements
-
-- Multi-language support (JavaScript/TypeScript/Java) via pluggable analyzers
-- Real-world labeled training data (e.g. mined from public issue trackers)
-- Transformer-based code embeddings as an additional ML feature
-- Before/after comparison view for re-analyzed files
-- Project/ZIP (multi-file) analysis
-- Real background task queue (Celery/RQ + Redis) for horizontal scaling
-- Restore `next/font/google` when build-time internet access is guaranteed
-
-## Project Structure
-
-```
-codeguard-ai/
-├── backend/
-│   ├── app/
-│   │   ├── main.py
-│   │   ├── config.py
-│   │   ├── database.py
-│   │   ├── models.py
-│   │   ├── schemas.py
-│   │   ├── auth.py
-│   │   ├── analyzers/       # metrics.py, smells.py, security.py
-│   │   ├── ml/               # risk_model.py
-│   │   ├── services/         # quality_score.py, recommendations.py,
-│   │   │                       llm_service.py, pdf_service.py,
-│   │   │                       cache_service.py, analysis_service.py
-│   │   └── routers/          # auth_router.py, analysis_router.py
-│   ├── tests/                # 41 pytest tests
-│   ├── sample-data/           # sample_risky.py, sample_good.py
-│   ├── requirements.txt
-│   └── .env.example
-├── frontend/
-│   ├── app/                   # /, /login, /register, /dashboard,
-│   │   │                        /analyze, /analysis/[id], /history
-│   ├── components/
-│   ├── lib/api.ts
-│   ├── package.json
-│   └── .env.local.example
-├── .gitignore
-└── README.md
-```
+---
 
 ## Screenshots
 
-Run the app locally and visit `/analyze` → `/analysis/[id]` to see the
-results dashboard (quality dial, sub-scores, metrics grid, function risk
-table, findings, and AI explanation) and `/dashboard` for the trend/risk
-charts described above.
-
-## GitHub Setup
-
-```bash
-cd codeguard-ai
-git init
-git add .
-git commit -m "CodeGuard AI: initial capstone submission"
-git branch -M main
-git remote add origin <your-repo-url>
-git push -u origin main
-```
+- `[Screenshot Placeholder: PyLens AI Light-Theme Overview Dashboard (/dashboard)]`
+- `[Screenshot Placeholder: Analyze Code Workspace with .py Upload (/analyze)]`
+- `[Screenshot Placeholder: Analysis Results & Sub-Scores (/analysis/[id])]`
+- `[Screenshot Placeholder: Before/After Comparison View (/compare)]`
+- `[Screenshot Placeholder: AI Usage & Cost Logs in Settings (/settings)]`
