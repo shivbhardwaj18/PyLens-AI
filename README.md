@@ -209,8 +209,17 @@ npm run build
 
 ## Screenshots
 
-- `[Screenshot Placeholder: PyLens AI Light-Theme Overview Dashboard (/dashboard)]`
-- `[Screenshot Placeholder: Analyze Code Workspace with .py Upload (/analyze)]`
-- `[Screenshot Placeholder: Analysis Results & Sub-Scores (/analysis/[id])]`
-- `[Screenshot Placeholder: Before/After Comparison View (/compare)]`
-- `[Screenshot Placeholder: AI Usage & Cost Logs in Settings (/settings)]`
+### Overview Dashboard (`/dashboard`)
+![PyLens AI Overview Dashboard](docs/screenshots/overview-dashboard.png)
+
+### Analyze Code Workspace (`/analyze`)
+![PyLens AI Analyze Code Workspace](docs/screenshots/analyze-code.png)
+
+### Analysis Results (`/analysis/[id]`)
+![PyLens AI Analysis Results](docs/screenshots/analysis-results.png)
+
+### Before / After Comparison (`/compare`)
+![PyLens AI Before After Comparison](docs/screenshots/compare-results.png)
+
+### Settings & AI Usage Logs (`/settings`)
+![PyLens AI Settings and AI Usage Logs](docs/screenshots/settings-llm-usage.png)
