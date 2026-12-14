@@ -1,14 +1,16 @@
-export default function ScoreDial({ score, label, size = 132 }: { score: number; label: string; size?: number }) {
+export default function ScoreDial({ score, label, size = 136 }: { score: number; label: string; size?: number }) {
   const radius = (size - 14) / 2;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (score / 100) * circumference;
+  const clamped = Math.max(0, Math.min(100, score));
+  const offset = circumference - (clamped / 100) * circumference;
 
-  const color = score >= 80 ? "#4f8ff7" : score >= 60 ? "#8d9bf5" : score >= 40 ? "#e0a530" : "#c23f52";
+  const color =
+    clamped >= 80 ? "#2563eb" : clamped >= 60 ? "#4f46e5" : clamped >= 40 ? "#d97706" : "#dc2626";
 
   return (
     <div className="flex flex-col items-center gap-2">
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={radius} stroke="#1c212e" strokeWidth={10} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={radius} stroke="#e2e8f0" strokeWidth={10} fill="none" />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -27,12 +29,12 @@ export default function ScoreDial({ score, label, size = 132 }: { score: number;
           textAnchor="middle"
           dominantBaseline="middle"
           transform={`rotate(90 ${size / 2} ${size / 2})`}
-          className="fill-mist-50 font-display text-[28px] font-medium"
+          className="fill-navy-900 font-display text-[28px] font-semibold"
         >
-          {Math.round(score)}
+          {Math.round(clamped)}
         </text>
       </svg>
-      <span className="font-mono text-xs uppercase tracking-wider text-mist-300">{label}</span>
+      <span className="font-mono text-xs uppercase tracking-wider text-navy-500">{label}</span>
     </div>
   );
 }

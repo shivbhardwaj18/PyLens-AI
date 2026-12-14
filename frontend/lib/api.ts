@@ -10,14 +10,15 @@ export class ApiError extends Error {
 
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
-  return window.localStorage.getItem("codeguard_token");
+  return window.localStorage.getItem("pylens_token") || window.localStorage.getItem("codeguard_token");
 }
 
 export function setToken(token: string) {
-  window.localStorage.setItem("codeguard_token", token);
+  window.localStorage.setItem("pylens_token", token);
 }
 
 export function clearToken() {
+  window.localStorage.removeItem("pylens_token");
   window.localStorage.removeItem("codeguard_token");
 }
 
@@ -64,6 +65,9 @@ export interface AnalysisSummary {
   status: string;
   quality_score: number | null;
   risk_level: string | null;
+  risk_score: number | null;
+  smell_count: number | null;
+  security_count: number | null;
   from_cache: boolean;
   created_at: string;
 }
@@ -104,7 +108,6 @@ export interface Recommendation {
 
 export interface AnalysisDetail extends AnalysisSummary {
   error_message: string | null;
-  risk_score: number | null;
   metrics: Record<string, any> | null;
   findings: Finding[] | null;
   security_findings: SecurityFinding[] | null;
@@ -113,6 +116,62 @@ export interface AnalysisDetail extends AnalysisSummary {
   recommendations: Recommendation[] | null;
   ai_explanation: string | null;
   source_code: string | null;
+}
+
+export interface ComparisonSnapshot {
+  id: string;
+  filename: string;
+  created_at: string;
+  quality_score: number;
+  risk_score: number;
+  risk_level: string;
+  smell_count: number;
+  security_count: number;
+  sub_scores: Record<string, number>;
+}
+
+export interface AnalysisComparison {
+  before: ComparisonSnapshot;
+  after: ComparisonSnapshot;
+  quality_score_diff: number;
+  risk_score_diff: number;
+  smell_count_diff: number;
+  security_count_diff: number;
+  sub_score_diffs: Record<string, number>;
+  outcome: "improved" | "declined" | "unchanged";
+}
+
+export interface LLMUsageLogItem {
+  id: string;
+  analysis_id: string | null;
+  provider: string;
+  model_name: string;
+  input_tokens: number | null;
+  output_tokens: number | null;
+  total_tokens: number | null;
+  token_usage_available: boolean;
+  response_time_ms: number | null;
+  estimated_cost_usd: number | null;
+  pricing_available: boolean;
+  request_status: string;
+  error_details: string | null;
+  created_at: string;
+}
+
+export interface LLMUsageSummary {
+  provider: string;
+  model_name: string;
+  api_key_configured: boolean;
+  pricing_configured: boolean;
+  total_requests: number;
+  successful_requests: number;
+  fallback_requests: number;
+  failed_requests: number;
+  total_input_tokens: number | null;
+  total_output_tokens: number | null;
+  total_tokens: number | null;
+  total_estimated_cost_usd: number | null;
+  logs: LLMUsageLogItem[];
 }
 
 // --- API calls ---
@@ -129,16 +188,41 @@ export const api = {
       body: JSON.stringify({ code, filename, language: "python" }),
     }),
 
+  uploadPythonFile: async (file: File): Promise<AnalysisDetail> => {
+    const token = getToken();
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await fetch(`${API_URL}/api/analysis/upload`, {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    });
+    if (!res.ok) {
+      let detail = `Upload failed with status ${res.status}`;
+      try {
+        const body = await res.json();
+        if (typeof body.detail === "string") detail = body.detail;
+      } catch {
+        // ignore parse error
+      }
+      throw new ApiError(res.status, detail);
+    }
+    return res.json();
+  },
+
   listAnalyses: () => request<AnalysisSummary[]>("/api/analysis"),
 
   getAnalysis: (id: string) => request<AnalysisDetail>(`/api/analysis/${id}`),
 
-  getStatus: (id: string) => request<{ id: string; status: string; error_message: string | null }>(`/api/analysis/${id}/status`),
+  getStatus: (id: string) =>
+    request<{ id: string; status: string; error_message: string | null }>(`/api/analysis/${id}/status`),
 
-  reportUrl: (id: string) => {
-    const token = getToken();
-    return `${API_URL}/api/analysis/${id}/report?_t=${token ?? ""}`;
-  },
+  compareAnalyses: (beforeId: string, afterId: string) =>
+    request<AnalysisComparison>(
+      `/api/analysis/compare?before_id=${encodeURIComponent(beforeId)}&after_id=${encodeURIComponent(afterId)}`
+    ),
+
+  getLLMUsage: () => request<LLMUsageSummary>("/api/analysis/llm-usage"),
 
   downloadReport: async (id: string) => {
     const token = getToken();

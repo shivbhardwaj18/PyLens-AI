@@ -5,9 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { clearToken } from "@/lib/api";
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/analyze", label: "Analyze" },
-  { href: "/history", label: "History" },
+  { href: "/dashboard", label: "Overview" },
+  { href: "/analyze", label: "Analyze Code" },
+  { href: "/compare", label: "Compare Results" },
+  { href: "/history", label: "Analysis History" },
+  { href: "/reports", label: "Reports" },
+  { href: "/settings", label: "Settings" },
 ];
 
 export default function Sidebar() {
@@ -15,21 +18,31 @@ export default function Sidebar() {
   const router = useRouter();
 
   return (
-    <aside className="flex h-screen w-56 flex-col justify-between border-r border-ink-700 bg-ink-900 px-4 py-6">
+    <aside className="flex w-full flex-col justify-between border-b border-slate-200 bg-white px-4 py-4 md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0 md:border-b-0 md:border-r md:px-5 md:py-6">
       <div>
-        <Link href="/dashboard" className="mb-8 flex items-center gap-2 px-2">
-          <span className="h-2 w-2 rounded-full bg-signal-500" />
-          <span className="font-display text-[15px] font-semibold text-mist-50">CodeGuard AI</span>
+        <Link href="/dashboard" className="mb-4 flex items-center gap-2.5 px-2 md:mb-8">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-xs font-bold text-white shadow-sm">
+            Py
+          </span>
+          <div>
+            <span className="block font-display text-[15px] font-semibold leading-tight text-navy-900">
+              PyLens AI
+            </span>
+            <span className="block text-[11px] text-navy-500">Code Quality &amp; Risk</span>
+          </div>
         </Link>
-        <nav className="flex flex-col gap-1">
+
+        <nav className="flex flex-wrap gap-1 md:flex-col">
           {NAV_ITEMS.map((item) => {
             const active = pathname?.startsWith(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`rounded-md px-3 py-2 text-sm transition-colors ${
-                  active ? "bg-ink-700 text-mist-50" : "text-mist-300 hover:bg-ink-800 hover:text-mist-100"
+                className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                  active
+                    ? "bg-brand-50 text-brand-600"
+                    : "text-navy-700 hover:bg-slate-100 hover:text-navy-900"
                 }`}
               >
                 {item.label}
@@ -38,15 +51,18 @@ export default function Sidebar() {
           })}
         </nav>
       </div>
-      <button
-        onClick={() => {
-          clearToken();
-          router.push("/login");
-        }}
-        className="rounded-md px-3 py-2 text-left text-sm text-mist-400 hover:bg-ink-800 hover:text-mist-100"
-      >
-        Sign out
-      </button>
+
+      <div className="mt-4 border-t border-slate-200 pt-4 md:mt-0">
+        <button
+          onClick={() => {
+            clearToken();
+            router.push("/login");
+          }}
+          className="w-full rounded-md px-3 py-2 text-left text-sm font-medium text-navy-500 transition-colors hover:bg-slate-100 hover:text-navy-900"
+        >
+          Sign out
+        </button>
+      </div>
     </aside>
   );
 }

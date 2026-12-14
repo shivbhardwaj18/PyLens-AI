@@ -5,31 +5,28 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: {
-          950: "#0a0c11",
-          900: "#0f121a",
-          800: "#151923",
-          700: "#1c212e",
-          600: "#262c3b",
-          500: "#3a4256",
+        canvas: "#f8fafc",
+        surface: "#ffffff",
+        navy: {
+          950: "#0b1120",
+          900: "#0f172a",
+          800: "#1e293b",
+          700: "#334155",
+          500: "#64748b",
+          400: "#94a3b8",
         },
-        mist: {
-          400: "#5b6478",
-          300: "#7d879c",
-          200: "#a8b0c0",
-          100: "#dde1e9",
-          50: "#eef0f4",
-        },
-        signal: {
-          600: "#4a5fd6",
-          500: "#6c7ef0",
-          400: "#8d9bf5",
+        brand: {
+          50: "#eef2ff",
+          100: "#e0e7ff",
+          500: "#4f46e5",
+          600: "#4338ca",
+          700: "#3730a3",
         },
         risk: {
-          low: "#4f8ff7",
-          medium: "#e0a530",
-          high: "#e2694b",
-          critical: "#c23f52",
+          low: "#2563eb",
+          medium: "#d97706",
+          high: "#dc2626",
+          critical: "#991b1b",
         },
       },
       fontFamily: {
@@ -38,9 +35,9 @@ const config: Config = {
         mono: ["var(--font-mono)"],
       },
       borderRadius: {
-        sm: "4px",
-        md: "6px",
-        lg: "10px",
+        sm: "6px",
+        md: "8px",
+        lg: "12px",
       },
     },
   },

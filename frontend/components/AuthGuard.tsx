@@ -18,13 +18,17 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   if (!checked) {
-    return <div className="flex h-screen items-center justify-center text-mist-400">Loading…</div>;
+    return (
+      <div className="flex h-screen items-center justify-center bg-canvas text-sm text-navy-500">
+        Loading PyLens AI workspace…
+      </div>
+    );
   }
 
   return (
-    <div className="flex">
+    <div className="flex min-h-screen flex-col bg-canvas md:flex-row">
       <Sidebar />
-      <main className="min-h-screen flex-1 bg-ink-950 px-10 py-8">{children}</main>
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 md:px-10 md:py-8">{children}</main>
     </div>
   );
 }
