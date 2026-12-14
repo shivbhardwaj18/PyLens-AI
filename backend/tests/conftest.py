@@ -13,15 +13,17 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fastapi.testclient import TestClient  # noqa: E402
 from app.main import app  # noqa: E402
-from app.database import init_db  # noqa: E402
+from app.database import engine, init_db  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
 def _setup_db():
     init_db()
     yield
+    engine.dispose()
     os.close(_tmp_db_fd)
-    os.remove(_tmp_db_path)
+    if os.path.exists(_tmp_db_path):
+        os.remove(_tmp_db_path)
 
 
 @pytest.fixture()
